@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiNegocio</title>
+<style>
+body{font-family:Arial;background:#f3f4f6;margin:0;color:#222;padding:16px}
+h1{text-align:center;color:#176b43}
+.card{background:white;padding:16px;border-radius:14px;margin:12px 0;box-shadow:0 2px 8px #ddd}
+select,input,button{padding:12px;border-radius:9px;border:1px solid #ccc;font-size:16px;margin:5px 0;max-width:100%}
+button{background:#167443;color:white;border:0;font-weight:bold}
+.full{width:100%}
+.product{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:9px 0}
+.price{font-weight:bold;color:#167443}
+.total{font-size:26px;font-weight:bold;color:#167443}
+small{color:#666}
+</style>
+</head>
+<body>
+<h1>🍔 MiNegocio</h1>
+<div class="card">
+<h2>Registrar venta</h2>
+<div id="products"></div>
+<h3>Total: <span id="total">$0</span></h3>
+<label>¿Con cuánto paga el cliente?</label><br>
+<input id="pago" type="number" min="0" placeholder="Dinero recibido">
+<h3>Cambio: <span id="cambio">$0</span></h3>
+<button class="full" onclick="registrar()">Guardar venta</button>
+</div>
+<div class="card">
+<h2>📋 Ventas guardadas</h2>
+<h3>Total vendido: <span id="vendido">$0</span></h3>
+<div id="historial"></div>
+</div>
+<script>
+const productos=[
+["Coca-Cola chica",20],
+["Coca-Cola grande",25],
+["Torta",40],
+["Maruchan",25],
+["Hamburguesa",60],
+["Tacos",85],
+["Gringa",40],
+["Hot dog",25]
+];
+let carrito={};
+let ventas=JSON.parse(localStorage.getItem("ventasMiNegocio")||"[]");
+function dinero(n){return "$"+Number(n).toFixed(2)}
+function mostrar(){
+document.getElementById("products").innerHTML=productos.map((p,i)=>`
+<div class="product">
+<div>${p[0]}<br><span class="price">${dinero(p[1])}</span></div>
+<input type="number" min="0" value="${carrito[i]||0}" style="width:65px" onchange="cantidad(${i},this.value)">
+</div>`).join("");
+actualizar();
+}
+function cantidad(i,v){carrito[i]=Math.max(0,parseInt(v)||0);actualizar()}
+function total(){return productos.reduce((s,p,i)=>s+p[1]*(carrito[i]||0),0)}
+function actualizar(){
+let t=total();
+document.getElementById("total").textContent=dinero(t);
+let pago=Number(document.getElementById("pago").value)||0;
+document.getElementById("cambio").textContent=dinero(Math.max(0,pago-t));
+}
+document.getElementById("pago").addEventListener("input",actualizar);
+function registrar(){
+let t=total(),p=Number(document.getElementById("pago").value);
+if(t<=0){alert("Agrega productos primero");return}
+if(p<t){alert("El pago no alcanza para cubrir la venta");return}
+let detalle=productos.filter((x,i)=>carrito[i]>0).map((x)=>({nombre:x[0],cantidad:carrito[productos.indexOf(x)],precio:x[1]}));
+ventas.unshift({fecha:new Date().toLocaleString("es-MX"),detalle,total:t,pago:p,cambio:p-t});
+localStorage.setItem("ventasMiNegocio",JSON.stringify(ventas));
+carrito={};
+document.getElementById("pago").value="";
+mostrar();
+historial();
+alert("¡Venta guardada!");
+}
+function historial(){
+document.getElementById("vendido").textContent=dinero(ventas.reduce((s,v)=>s+v.total,0));
+document.getElementById("historial").innerHTML=ventas.length?ventas.map(v=>`
+<div class="product"><div><b>${v.fecha}</b><br><small>${v.detalle.map(d=>d.cantidad+" "+d.nombre).join(", ")}</small><br>Total: ${dinero(v.total)} · Cambio: ${dinero(v.cambio)}</div></div>`).join(""):"Todavía no hay ventas.";
+}
+mostrar();historial();
+</script>
+</body>
+</html>
